@@ -4,10 +4,10 @@ from .shapes import TETROMINOES, ORDER, rotate_clockwise, rotate_counterclockwis
 W, H = 10, 20  # standard playfield
 
 class Piece:
-    def __init__(self, kind):
+    def __init__(self, kind, width=W):
         self.kind = kind
         self.cells = [row[:] for row in TETROMINOES[kind]]
-        self.x = W//2 - len(self.cells[0])//2
+        self.x = width//2 - len(self.cells[0])//2
         self.y = 0
 
     def rotate_left(self):
@@ -21,24 +21,26 @@ class Bag:
     def __init__(self):
         self.bag = []
 
-    def next(self):
+    def next(self, width=W):
         if not self.bag:
             self.bag = ORDER[:]
             random.shuffle(self.bag)
         kind = self.bag.pop()
-        return Piece(kind)
+        return Piece(kind, width)
 
 class Board:
-    def __init__(self):
-        self.grid = [[0]*W for _ in range(H)]
+    def __init__(self, width=W, height=H):
+        self.width = width
+        self.height = height
+        self.grid = [[0]*width for _ in range(height)]
         self.score = 0
         self.lines = 0
         self.level = 1
         self.bag = Bag()
-        self.current = self.bag.next()
+        self.current = self.bag.next(width)
         self.hold_used = False
         self.game_over = False
-        self.next_piece = self.bag.next()
+        self.next_piece = self.bag.next(width)
 
     def clone_grid(self):
         return [row[:] for row in self.grid]
@@ -50,7 +52,7 @@ class Board:
             for c, v in enumerate(row):
                 if not v: continue
                 x, y = ox + c, oy + r
-                if x < 0 or x >= W or y < 0 or y >= H: 
+                if x < 0 or x >= self.width or y < 0 or y >= self.height: 
                     return False
                 if self.grid[y][x]: 
                     return False
@@ -62,15 +64,15 @@ class Board:
             for c, v in enumerate(row):
                 if v:
                     x, y = self.current.x + c, self.current.y + r
-                    if 0 <= y < H and 0 <= x < W:
+                    if 0 <= y < self.height and 0 <= x < self.width:
                         # Store the piece kind so UI can color locked cells
                         self.grid[y][x] = self.current.kind
         # Clear lines
         cleared = 0
         new_grid = [row for row in self.grid if any(v == 0 for v in row)]
-        cleared = H - len(new_grid)
+        cleared = self.height - len(new_grid)
         for _ in range(cleared):
-            new_grid.insert(0, [0]*W)
+            new_grid.insert(0, [0]*self.width)
         self.grid = new_grid
         # Scoring (simple Tetris guideline-ish)
         scores = {0:0, 1:100, 2:300, 3:500, 4:800}
@@ -79,7 +81,7 @@ class Board:
         self.level = 1 + self.lines // 10
         # Next piece
         self.current = self.next_piece
-        self.next_piece = self.bag.next()
+        self.next_piece = self.bag.next(self.width)
         # If cannot place new current -> game over
         if not self.can_place(self.current):
             self.game_over = True

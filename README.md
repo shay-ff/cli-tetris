@@ -70,6 +70,14 @@ After installing, run:
 - Start the game: `termtris`  
 - Or run via module: `python -m termtris play`
 
+When the game starts, choose a mode:
+
+- `1` or `E` = EASY
+- `2` or `M` = MEDIUM
+- `3` or `H` = HARD
+
+EASY uses the standard 10x20 board. MEDIUM and HARD increase the playfield size and also increase the drop speed.
+
 ### CLI commands
 
 - `termtris` → Start the game  
